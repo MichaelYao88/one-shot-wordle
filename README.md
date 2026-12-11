@@ -2,6 +2,8 @@
 
 **One clue. One answer. No second chances.**
 
+**[Play it on GitHub Pages →](https://michaelyao88.github.io/one-shot-wordle/)**
+
 One-Shot Wordle is a puzzle generator and browser game built around a single idea: every puzzle gives you one Wordle-style clue, and after that clue only one answer remains. You get one guess.
 
 You can browse the ranked puzzle archive, filter by difficulty, reveal answers, or play a random puzzle in one shot.
