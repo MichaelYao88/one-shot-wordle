@@ -1,0 +1,56 @@
+# Data notes
+
+## Answer and guess lists
+
+`src/data/answers.json` and `src/data/valid.json` are the five-letter answer and accepted-guess lists. They retain the terms of their upstream sources:
+
+- <https://gist.github.com/cfreshman/a03ef2cba789d8cf00c08f767e0fad7b>
+- <https://gist.github.com/cfreshman/cdcdf777450c5b5301e439061d29694c>
+
+These lists are also used by the BLACKLIST word roguelike. The new project adds its own generation and ranking logic.
+
+## Frequency ranking
+
+`src/data/en-50k.txt` is the English 2018 FrequencyWords list by Hermit Dave, derived from OpenSubtitles:
+
+- <https://github.com/hermitdave/FrequencyWords>
+- Data license: CC BY-SA 4.0
+
+Line order is used as the frequency rank. The derived `pseudo-answers.json` list carries the FrequencyWords / OpenSubtitles CC BY-SA 4.0 attribution.
+
+## Name filtering
+
+`src/data/names.txt` comes from the MIT-licensed random-name list:
+
+- <https://github.com/dominictarr/random-name>
+
+It is used to keep common given names and surnames out of the pseudo-answer pool.
+
+## Pseudo-answer rule
+
+A word becomes a pseudo-answer when all of the following are true:
+
+- It is exactly five letters.
+- It is in the accepted-guess list.
+- It is not an official answer.
+- It ends in `s` or `ed`.
+- Its frequency rank is at or above the cutoff (default: top 20,000).
+- It is not in the name list.
+
+At the default cutoff this produces **593** pseudo-answers. Together with the 2,304 official answers, the candidate universe is **2,897** words.
+
+## Tradeoff
+
+The goal is to catch the plausible guess-only words a human might try, not every obscure entry in the 12,951-word guess list. Words outside the pseudo-answer rule are still accepted as guesses and can be used as clues, but they are not treated as possible answers when uniqueness is checked.
+
+## Generated output
+
+`src/data/puzzles.json` contains the selected puzzles plus metadata:
+
+- generation timestamp
+- list sizes and candidate count
+- number of unique one-shot clues found
+- score range and scoring values
+- each puzzle's answer, clue, colored tiles, score breakdown, and tier
+
+The generated file is committed so the static site can load without running the generator in the browser.

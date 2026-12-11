@@ -1,0 +1,22 @@
+{
+  "name": "one-shot-wordle",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "One clue. One answer. A Wordle puzzle generator and one-shot guessing game.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "generate": "tsx scripts/generate-puzzles.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.8.3",
+    "vite": "^7.1.0",
+    "vitest": "^5.1.0"
+  }
+}
