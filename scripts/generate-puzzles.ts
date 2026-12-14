@@ -46,7 +46,7 @@ const data = buildPuzzleData({
   answers,
   valid,
   pseudoAnswers,
-  clueRank: rank,
+  frequencyRank: rank,
   commonRankCutoff: cutoff,
 });
 
@@ -67,7 +67,7 @@ console.log(
     `candidates: ${data.meta.candidateCount}`,
     `unique clues: ${data.meta.uniqueClueCount}`,
     `puzzles: ${data.meta.puzzleCount}`,
-    `score range: ${data.meta.scoreMin}-${data.meta.scoreMax}`,
+    `score range: ${data.meta.scoreMin}-${data.meta.scoreMax} (reveal + answer usage bonus)`,
     `elapsed: ${((Date.now() - startedAt) / 1000).toFixed(1)}s`,
   ].join('\n'),
 );

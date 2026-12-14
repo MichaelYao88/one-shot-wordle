@@ -255,6 +255,10 @@ code {
   background: linear-gradient(135deg, var(--correct) 50%, var(--gold) 50%);
 }
 
+.swatch.common {
+  background: linear-gradient(135deg, var(--gold) 50%, #2b2438 50%);
+}
+
 /* ── controls ───────────────────────────────────────────────────────────── */
 
 .controls {

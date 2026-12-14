@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildPseudoAnswers } from '../src/core/oneshot';
+import { answerCommonBonus, buildPseudoAnswers } from '../src/core/oneshot';
 import type { PuzzleData } from '../src/core/oneshot';
 import { feedbackCode, scoreClue } from '../src/core/wordle';
 
@@ -13,6 +13,22 @@ const answers = readJson<string[]>('src/data/answers.json');
 const valid = readJson<string[]>('src/data/valid.json');
 const pseudoAnswers = readJson<string[]>('src/data/pseudo-answers.json');
 const data = readJson<PuzzleData>('src/data/puzzles.json');
+
+describe('answer usage bonus', () => {
+  it('adds 0-3 easier points based on usage-frequency rank', () => {
+    const rank = new Map([
+      ['crane', 500],
+      ['slate', 5_000],
+      ['aback', 20_000],
+      ['banjo', 40_000],
+    ]);
+    expect(answerCommonBonus('crane', rank)).toBe(3);
+    expect(answerCommonBonus('slate', rank)).toBe(2);
+    expect(answerCommonBonus('aback', rank)).toBe(1);
+    expect(answerCommonBonus('banjo', rank)).toBe(0);
+    expect(answerCommonBonus('notranked', rank)).toBe(0);
+  });
+});
 
 describe('pseudo-answer selection', () => {
   it('selects common guess-only words ending in s or ed', () => {
@@ -64,7 +80,17 @@ describe('generated puzzle dataset', () => {
     expect(data.meta.pseudoAnswerCount).toBe(pseudoAnswers.length);
     expect(data.meta.candidateCount).toBe(answers.length + pseudoAnswers.length);
     expect(data.meta.puzzleCount).toBe(data.puzzles.length);
-    expect(data.meta.scoring).toEqual({ green: 4, yellow: 2, firstGreen: 1 });
+    expect(data.meta.scoring).toEqual({
+      green: 4,
+      yellow: 2,
+      firstGreen: 1,
+      commonMax: 3,
+    });
+    expect(data.meta.answerCommonTiers).toEqual([
+      { maxRank: 2_000, bonus: 3 },
+      { maxRank: 10_000, bonus: 2 },
+      { maxRank: 30_000, bonus: 1 },
+    ]);
     expect(data.puzzles.length).toBeGreaterThan(6000);
   });
 
@@ -85,7 +111,10 @@ describe('generated puzzle dataset', () => {
     for (const puzzle of data.puzzles) {
       const score = scoreClue(puzzle.answer, puzzle.clue);
       expect(puzzle.tiles).toEqual(score.tiles);
-      expect(puzzle.score).toBe(score.score);
+      expect(puzzle.revealScore).toBe(score.score);
+      expect(puzzle.commonBonus).toBeGreaterThanOrEqual(0);
+      expect(puzzle.commonBonus).toBeLessThanOrEqual(3);
+      expect(puzzle.score).toBe(score.score + puzzle.commonBonus);
       expect(puzzle.greens).toBe(score.greens);
       expect(puzzle.yellows).toBe(score.yellows);
       expect(puzzle.firstGreen).toBe(score.firstGreen);

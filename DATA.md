@@ -16,7 +16,9 @@ These lists are also used by the BLACKLIST word roguelike. The new project adds 
 - <https://github.com/hermitdave/FrequencyWords>
 - Data license: CC BY-SA 4.0
 
-Line order is used as the frequency rank. The derived `pseudo-answers.json` list carries the FrequencyWords / OpenSubtitles CC BY-SA 4.0 attribution.
+Line order is used as the frequency rank. The same rank adjusts puzzle scores: answers in the top 2,000 get +3 easier points, top 10,000 get +2, top 30,000 get +1, and the rest get +0.
+
+The derived `pseudo-answers.json` list carries the FrequencyWords / OpenSubtitles CC BY-SA 4.0 attribution.
 
 ## Name filtering
 
@@ -50,7 +52,7 @@ The goal is to catch the plausible guess-only words a human might try, not every
 - generation timestamp
 - list sizes and candidate count
 - number of unique one-shot clues found
-- score range and scoring values
-- each puzzle's answer, clue, colored tiles, score breakdown, and tier
+- score range, scoring values, and answer-usage bonus tiers
+- each puzzle's answer, clue, colored tiles, reveal score, answer bonus, total score, and tier
 
 The generated file is committed so the static site can load without running the generator in the browser.

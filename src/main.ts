@@ -92,6 +92,7 @@ function breakdown(puzzle: Puzzle): string {
   if (puzzle.greens > 0) parts.push(`${puzzle.greens} green × 4`);
   if (puzzle.yellows > 0) parts.push(`${puzzle.yellows} yellow × 2`);
   if (puzzle.firstGreen) parts.push('first green +1');
+  if (puzzle.commonBonus > 0) parts.push(`common answer +${puzzle.commonBonus}`);
   if (parts.length === 0) return '0 points';
   return `${parts.join(' + ')} = ${puzzle.score}`;
 }
@@ -167,13 +168,17 @@ function appShell(): string {
           </p>
         </article>
         <article class="how-card">
-          <p class="kicker">3 · Score the clue</p>
+          <p class="kicker">3 · Score the puzzle</p>
           <div class="score-legend">
             <span><i class="swatch correct"></i> green = 4</span>
             <span><i class="swatch present"></i> yellow = 2</span>
             <span><i class="swatch first"></i> first green = +1</span>
+            <span><i class="swatch common"></i> common answer = +0–3</span>
           </div>
-          <p>Lower score means fewer letters given away, so the puzzle is harder.</p>
+          <p>
+            Common answers get up to 3 easier points from their usage frequency.
+            Lower total score means a harder puzzle.
+          </p>
         </article>
       </section>
 
@@ -190,7 +195,7 @@ function appShell(): string {
             <option value="hard">Hard · 5–7</option>
             <option value="medium">Medium · 8–11</option>
             <option value="easy">Easy · 12–14</option>
-            <option value="trivial">Trivial · 15–17</option>
+            <option value="trivial">Trivial · 15–20</option>
           </select>
         </label>
         <label>
@@ -218,7 +223,8 @@ function appShell(): string {
     <footer class="site-footer">
       <p>
         Generated from ${meta.uniqueClueCount.toLocaleString()} unique one-shot clues.
-        Clue scores use green = 4, yellow = 2, and first-letter green = +1.
+        Scores use green = 4, yellow = 2, first-letter green = +1, and up to +3
+        easier points when the answer is common in usage.
       </p>
       <p>
         ${meta.pseudoAnswerCount} common guess-only words ending in <code>s</code>/<code>-ed</code>

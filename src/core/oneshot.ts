@@ -7,6 +7,11 @@ export interface Puzzle {
   id: string;
   answer: string;
   clue: string;
+  /** Reveal points from the clue's green / yellow / first-green tiles. */
+  revealScore: number;
+  /** 0-3 easier points because the answer itself is a common word in usage. */
+  commonBonus: number;
+  /** revealScore + commonBonus, used for ranking and difficulty bands. */
   score: number;
   greens: number;
   yellows: number;
@@ -30,7 +35,9 @@ export interface PuzzleMeta {
     green: number;
     yellow: number;
     firstGreen: number;
+    commonMax: number;
   };
+  answerCommonTiers: Array<{ maxRank: number; bonus: number }>;
 }
 
 export interface PuzzleData {
@@ -42,7 +49,8 @@ export interface BuildOptions {
   answers: readonly string[];
   valid: readonly string[];
   pseudoAnswers: readonly string[];
-  clueRank: ReadonlyMap<string, number>;
+  /** Usage-frequency rank: lower is more common. */
+  frequencyRank: ReadonlyMap<string, number>;
   commonRankCutoff: number;
 }
 
@@ -61,8 +69,29 @@ interface AnswerBucket {
   byScore: Map<number, ClueRecord>;
 }
 
-const SCORING = { green: 4, yellow: 2, firstGreen: 1 } as const;
+const SCORING = { green: 4, yellow: 2, firstGreen: 1, commonMax: 3 } as const;
 const POWERS = [1, 3, 9, 27, 81] as const;
+
+/**
+ * Usage-frequency tiers for the answer. A more common answer is easier to
+ * land on once the clue narrows the board, so it gets up to 3 easier points.
+ */
+export const ANSWER_COMMON_TIERS = [
+  { maxRank: 2_000, bonus: 3 },
+  { maxRank: 10_000, bonus: 2 },
+  { maxRank: 30_000, bonus: 1 },
+] as const;
+
+export function answerCommonBonus(
+  answer: string,
+  frequencyRank: ReadonlyMap<string, number>,
+): number {
+  const rank = frequencyRank.get(answer) ?? Number.POSITIVE_INFINITY;
+  for (const tier of ANSWER_COMMON_TIERS) {
+    if (rank <= tier.maxRank) return tier.bonus;
+  }
+  return 0;
+}
 
 /**
  * Common valid-only words that end in s or -ed are treated as pseudo-answers.
@@ -72,7 +101,7 @@ const POWERS = [1, 3, 9, 27, 81] as const;
 export function buildPseudoAnswers(
   valid: readonly string[],
   answers: readonly string[],
-  clueRank: ReadonlyMap<string, number>,
+  frequencyRank: ReadonlyMap<string, number>,
   names: ReadonlySet<string>,
   cutoff: number,
 ): string[] {
@@ -82,17 +111,17 @@ export function buildPseudoAnswers(
     if (answerSet.has(word)) return false;
     if (!word.endsWith('s') && !word.endsWith('ed')) return false;
     if (names.has(word)) return false;
-    return (clueRank.get(word) ?? Number.POSITIVE_INFINITY) <= cutoff;
+    return (frequencyRank.get(word) ?? Number.POSITIVE_INFINITY) <= cutoff;
   });
 }
 
 function cluePreference(
   clue: string,
   answerSet: ReadonlySet<string>,
-  clueRank: ReadonlyMap<string, number>,
+  frequencyRank: ReadonlyMap<string, number>,
 ): number {
   if (answerSet.has(clue)) return 0;
-  return clueRank.get(clue) ?? 1_000_000;
+  return frequencyRank.get(clue) ?? 1_000_000;
 }
 
 /**
@@ -101,9 +130,10 @@ function cluePreference(
  * clue. Lower score means fewer letters were revealed, so it is harder.
  */
 export function buildPuzzleData(options: BuildOptions): PuzzleData {
-  const { answers, valid, pseudoAnswers, clueRank, commonRankCutoff } = options;
+  const { answers, valid, pseudoAnswers, frequencyRank, commonRankCutoff } = options;
   const answerSet = new Set(answers);
   const candidateCount = answers.length + pseudoAnswers.length;
+  const commonBonuses = answers.map((answer) => answerCommonBonus(answer, frequencyRank));
 
   const buckets: AnswerBucket[] = answers.map(() => ({
     scores: new Set<number>(),
@@ -166,7 +196,7 @@ export function buildPuzzleData(options: BuildOptions): PuzzleData {
       const bucket = buckets[answerIndex];
       bucket.scores.add(score.score);
 
-      const preference = cluePreference(guess, answerSet, clueRank);
+      const preference = cluePreference(guess, answerSet, frequencyRank);
       const previous = bucket.byScore.get(score.score);
       if (
         !previous
@@ -211,6 +241,7 @@ export function buildPuzzleData(options: BuildOptions): PuzzleData {
       }
     }
 
+    const commonBonus = commonBonuses[answerIndex];
     for (const selection of selections) {
       const record = bucket.byScore.get(selection.score);
       if (!record) continue;
@@ -219,7 +250,9 @@ export function buildPuzzleData(options: BuildOptions): PuzzleData {
         id: `${answer}-${selection.tier}`,
         answer,
         clue: record.clue,
-        score: record.score,
+        revealScore: record.score,
+        commonBonus,
+        score: record.score + commonBonus,
         greens: record.greens,
         yellows: record.yellows,
         firstGreen: record.firstGreen,
@@ -258,6 +291,7 @@ export function buildPuzzleData(options: BuildOptions): PuzzleData {
       scoreMin,
       scoreMax,
       scoring: SCORING,
+      answerCommonTiers: ANSWER_COMMON_TIERS.map((tier) => ({ ...tier })),
     },
     puzzles,
   };

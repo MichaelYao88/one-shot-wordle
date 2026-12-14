@@ -21,13 +21,23 @@ A clue row is always a real accepted guess, and it is never the answer itself.
 
 ## Scoring
 
-| Tile | Points |
+| Component | Points |
 | --- | ---: |
-| Green | 4 |
-| Yellow | 2 |
+| Green tile | 4 |
+| Yellow tile | 2 |
 | Green in the first position | +1 |
+| Common answer in usage | +0 to +3 |
 
-Higher scores reveal more letters, which makes the puzzle easier. Puzzles are ranked in ascending score order, so the list starts with the hardest clues.
+The clue's reveal points are based on the tiles. Then the answer gets a usage-frequency adjustment, so common answers are a little easier to land on once the board is narrowed:
+
+| Answer usage rank | Easier bonus |
+| --- | ---: |
+| Top 2,000 | +3 |
+| Top 10,000 | +2 |
+| Top 30,000 | +1 |
+| Below that / unranked | +0 |
+
+Higher total scores are easier. Puzzles are ranked in ascending score order, so the list starts with the hardest puzzles.
 
 Current generated set:
 
@@ -37,7 +47,7 @@ Current generated set:
 - 2,897-word candidate universe
 - 220,561 unique one-shot clues
 - 6,898 selected puzzles
-- Score range: 2–17
+- Score range: 2–20
 
 ## Development
 
@@ -49,7 +59,7 @@ npm test           # feedback, dataset, uniqueness tests
 npm run build      # production build in dist/
 ```
 
-`npm run generate` reads the word lists in `src/data`, writes `pseudo-answers.json` and `puzzles.json`, and prints the resulting counts.
+`npm run generate` reads the word lists in `src/data`, writes `pseudo-answers.json` and `puzzles.json`, and prints the resulting counts. The generated puzzle score is `revealScore + commonBonus`; both are stored separately so the breakdown stays inspectable.
 
 The generator accepts a different frequency cutoff:
 
