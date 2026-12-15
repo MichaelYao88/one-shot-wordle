@@ -47,7 +47,7 @@ The goal is to catch the plausible guess-only words a human might try, not every
 
 ## Puzzle book selection
 
-`scripts/build-books.ts` selects 1,260 unique puzzles from the generated set for three volumes. Each volume gets 84 puzzles from each of five score bands, for 420 puzzles and 105 puzzle pages at four puzzles per page. Selection is deterministic (seeded shuffle) so the books are reproducible, and each volume's answer key is sorted by puzzle number.
+`scripts/build-books.ts` selects 945 unique puzzles from the generated set for three volumes. Each volume gets 63 puzzles from each of five score bands, for 315 puzzles and 105 puzzle pages at three puzzles per page. Only common clues are eligible: the clue must be an official answer-list word or a top-5,000 usage-frequency guess. Selection is deterministic (seeded shuffle) so the books are reproducible, and each volume's answer key is sorted by puzzle number. Each puzzle page shows the post-clue keyboard, symbols that work in black and white, and an “Answers on page 108” footer pointing to the answer key at the back.
 
 ## Generated output
 

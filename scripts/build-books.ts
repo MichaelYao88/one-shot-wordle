@@ -10,12 +10,36 @@ const data = JSON.parse(
 
 const VOLUME_COUNT = 3;
 const PAGES_PER_LEVEL = 21;
-const PUZZLES_PER_PAGE = 4;
+const PUZZLES_PER_PAGE = 3;
 const LEVEL_COUNT = 5;
 const PUZZLES_PER_LEVEL_PER_VOLUME = PAGES_PER_LEVEL * PUZZLES_PER_PAGE;
-const ANSWER_COLUMNS = 4;
-const ANSWERS_PER_PAGE = 140;
-const EXAMPLE_IDS = new Set(['aback-easiest']);
+const PUZZLE_PAGE_COUNT = PAGES_PER_LEVEL * LEVEL_COUNT;
+const FRONT_MATTER_PAGES = 2;
+const ANSWER_COLUMNS = 3;
+const ANSWERS_PER_PAGE = 105;
+const CLUE_COMMON_RANK = 5_000;
+const EXAMPLE_IDS = new Set(['chief-middle']);
+const ANSWER_KEY_PAGE = FRONT_MATTER_PAGES + PUZZLE_PAGE_COUNT + 1;
+const ANSWER_KEY_LAST_PAGE = ANSWER_KEY_PAGE + Math.ceil(
+  (PUZZLES_PER_LEVEL_PER_VOLUME * LEVEL_COUNT) / ANSWERS_PER_PAGE,
+) - 1;
+
+const answers = JSON.parse(
+  fs.readFileSync(path.join(root, 'src/data/answers.json'), 'utf8'),
+) as string[];
+const answerSet = new Set(answers);
+
+const clueRank = new Map<string, number>();
+fs.readFileSync(path.join(root, 'src/data/en-50k.txt'), 'utf8')
+  .split(/\r?\n/)
+  .forEach((line, index) => {
+    const word = line.trim().split(/\s+/)[0]?.toLowerCase();
+    if (word) clueRank.set(word, index + 1);
+  });
+
+function isCommonClue(clue: string): boolean {
+  return answerSet.has(clue) || (clueRank.get(clue) ?? Number.POSITIVE_INFINITY) <= CLUE_COMMON_RANK;
+}
 
 interface Level {
   level: number;
@@ -27,14 +51,15 @@ interface Level {
 
 /**
  * Difficulty 1 is easiest and 5 is hardest. The hidden puzzle score runs
- * 2-20; these bands are calibrated from the score / 4.5 + 1 idea so every
- * level has enough puzzles for 21 pages in all three volumes.
+ * 2-20; these bands skip the very easiest 18-20 scores so even Level 1
+ * requires a little thought, and leave plenty of common-clue puzzles for
+ * 21 pages per level in all three volumes.
  */
 const LEVELS: Level[] = [
-  { level: 1, name: 'Easy', minScore: 18, maxScore: 20, accent: '#2f8f5b' },
-  { level: 2, name: 'Moderate', minScore: 15, maxScore: 17, accent: '#2f8aa3' },
-  { level: 3, name: 'Medium', minScore: 12, maxScore: 14, accent: '#a87d20' },
-  { level: 4, name: 'Hard', minScore: 8, maxScore: 11, accent: '#b96128' },
+  { level: 1, name: 'Easy', minScore: 16, maxScore: 17, accent: '#2f8f5b' },
+  { level: 2, name: 'Moderate', minScore: 14, maxScore: 15, accent: '#2f8aa3' },
+  { level: 3, name: 'Medium', minScore: 11, maxScore: 13, accent: '#a87d20' },
+  { level: 4, name: 'Hard', minScore: 8, maxScore: 10, accent: '#b96128' },
   { level: 5, name: 'Brutal', minScore: 2, maxScore: 7, accent: '#b1433d' },
 ];
 
@@ -104,12 +129,20 @@ function pips(level: number): string {
     .join('')}</span>`;
 }
 
+const TILE_MARKS: Record<Tile, string> = {
+  correct: '✓',
+  present: '◆',
+  absent: '×',
+};
+
 function tileRow(clue: string, tiles: readonly Tile[]): string {
   return `<div class="tile-row">${[...clue]
-    .map(
-      (letter, index) =>
-        `<span class="tile ${tiles[index] ?? 'absent'}">${escapeHtml(letter.toUpperCase())}</span>`,
-    )
+    .map((letter, index) => {
+      const tile = tiles[index] ?? 'absent';
+      return `<span class="tile ${tile}"><span class="tile-letter">${escapeHtml(
+        letter.toUpperCase(),
+      )}</span><span class="tile-mark">${TILE_MARKS[tile]}</span></span>`;
+    })
     .join('')}</div>`;
 }
 
@@ -117,6 +150,43 @@ function blankGuessRow(): string {
   return `<div class="guess-row">${[1, 2, 3, 4, 5]
     .map(() => '<span class="guess-box"></span>')
     .join('')}</div>`;
+}
+
+type KeyState = Tile | 'unused';
+
+const KEYBOARD_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+
+function keyboardStates(clue: string, tiles: readonly Tile[]): Map<string, KeyState> {
+  const states = new Map<string, KeyState>();
+  for (let index = 0; index < clue.length; index++) {
+    const letter = clue[index].toUpperCase();
+    const tile = tiles[index] ?? 'absent';
+    const previous = states.get(letter);
+    if (tile === 'correct') {
+      states.set(letter, 'correct');
+    } else if (tile === 'present') {
+      if (previous !== 'correct') states.set(letter, 'present');
+    } else if (!previous) {
+      states.set(letter, 'absent');
+    }
+  }
+  return states;
+}
+
+function keyboardMarkup(clue: string, tiles: readonly Tile[]): string {
+  const states = keyboardStates(clue, tiles);
+  return `<div class="keyboard">${KEYBOARD_ROWS.map((row) => {
+    const keys = [...row]
+      .map((letter) => {
+        const state = states.get(letter) ?? 'unused';
+        const mark = state === 'unused' ? '' : TILE_MARKS[state];
+        return `<span class="key ${state}"><span class="key-letter">${letter}</span>${
+          mark ? `<span class="key-mark">${mark}</span>` : ''
+        }</span>`;
+      })
+      .join('');
+    return `<div class="key-row">${keys}</div>`;
+  }).join('')}</div>`;
 }
 
 function selectBooks(rng: () => number): NumberedPuzzle[][][] {
@@ -130,6 +200,7 @@ function selectBooks(rng: () => number): NumberedPuzzle[][][] {
         (puzzle) =>
           puzzle.score >= level.minScore
           && puzzle.score <= level.maxScore
+          && isCommonClue(puzzle.clue)
           && !EXAMPLE_IDS.has(puzzle.id),
       ),
       rng,
@@ -186,7 +257,7 @@ function coverPage(volume: number, totalPuzzles: number): string {
             .join('')}
         </div>
         <p class="cover-meta">
-          ${totalPuzzles} puzzles · four per page<br />
+          ${totalPuzzles} puzzles · three per page<br />
           Levels 1–5 · easy to hard
         </p>
         <p class="cover-foot">Answers in the back</p>
@@ -196,6 +267,8 @@ function coverPage(volume: number, totalPuzzles: number): string {
 }
 
 function howToPage(volume: number, totalPuzzles: number): string {
+  const exampleClue = 'cider';
+  const exampleTiles: Tile[] = ['correct', 'present', 'absent', 'correct', 'absent'];
   return `
     <section class="page paper how-to">
       <header class="page-head">
@@ -204,36 +277,46 @@ function howToPage(volume: number, totalPuzzles: number): string {
       </header>
       <h2>One clue. One answer.<br /><em>One guess.</em></h2>
       <p class="how-lede">
-        Every puzzle gives you a single Wordle clue. Read the colors, work out the
+        Every puzzle gives you a single Wordle clue. Read the tiles, work out the
         one remaining answer, and write your guess in the five boxes.
       </p>
 
       <div class="example-box">
         <div class="example-col">
           <span class="mini-label">THE CLUE</span>
-          ${tileRow('abaca', ['correct', 'correct', 'correct', 'correct', 'absent'])}
+          ${tileRow(exampleClue, exampleTiles)}
         </div>
         <div class="example-arrow">→</div>
         <div class="example-col">
           <span class="mini-label">THE ONLY ANSWER LEFT</span>
-          <div class="example-answer">ABACK</div>
+          <div class="example-answer">CHIEF</div>
         </div>
       </div>
       <p class="example-note">
-        Four green tiles and one missing letter leave exactly one possible answer.
+        Green C and E, yellow I, and two missing letters leave exactly one possible answer.
       </p>
 
+      <div class="example-keyboard">
+        <span class="mini-label">KEYBOARD AFTER THE CLUE</span>
+        ${keyboardMarkup(exampleClue, exampleTiles)}
+      </div>
+
       <ul class="rules">
-        <li><b class="swatch correct"></b><b>Green</b> means the letter is in the right spot.</li>
-        <li><b class="swatch present"></b><b>Yellow</b> means the letter is in the word, but somewhere else.</li>
-        <li><b class="swatch absent"></b><b>Dark</b> means the letter is not in the answer.</li>
+        <li><b class="legend-tile correct">✓</b><span><b>Green, solid, ✓</b> — right letter, right spot.</span></li>
+        <li><b class="legend-tile present">◆</b><span><b>Yellow, hatched, ◆</b> — in the word, wrong spot.</span></li>
+        <li><b class="legend-tile absent">×</b><span><b>Dark, ×</b> — not in the answer.</span></li>
+        <li><b class="legend-key">K</b><span><b>Keyboard.</b> Each puzzle shows the keyboard after the clue. Faded × keys are out; blank keys are untried.</span></li>
         <li><b>One shot.</b> Each puzzle has one clue and takes one guess. Answers are at the back.</li>
       </ul>
+      <p class="print-note">
+        Printing in black and white? The ✓, ◆ and × marks and the hatch pattern carry the same
+        information as the colors.
+      </p>
 
       <div class="contents">
         <div class="contents-head">
           <span>CONTENTS</span>
-          <span>PUZZLE PAGES</span>
+          <span>BOOK PAGES</span>
         </div>
         ${LEVELS.map(
           (level, index) => `
@@ -245,13 +328,18 @@ function howToPage(volume: number, totalPuzzles: number): string {
             </div>
           `,
         ).join('')}
+        <div class="contents-row contents-answer" style="--accent:#8a8170">
+          <span class="contents-level">BACK</span>
+          <span class="contents-name">Answer Key</span>
+          <span class="contents-pages">${ANSWER_KEY_PAGE}–${ANSWER_KEY_LAST_PAGE}</span>
+        </div>
       </div>
 
-      <p class="how-foot">
-        This volume contains ${totalPuzzles} randomly selected puzzles from a pool of
-        ${data.meta.puzzleCount.toLocaleString()} one-shot puzzles. Each level gets easier
-        first and harder as you turn the page.
-      </p>
+      <footer class="page-foot">
+        <span>${totalPuzzles} PUZZLES · VOLUME ${volume}</span>
+        <span class="page-number"></span>
+        <span>Answers on page ${ANSWER_KEY_PAGE}</span>
+      </footer>
     </section>
   `;
 }
@@ -286,6 +374,10 @@ function puzzlePage(page: BookPage, volume: number): string {
                     ${blankGuessRow()}
                   </div>
                 </div>
+                <div class="keyboard-wrap">
+                  <span class="mini-label">KEYBOARD AFTER THE CLUE</span>
+                  ${keyboardMarkup(item.puzzle.clue, item.puzzle.tiles)}
+                </div>
                 <div class="notes-line">
                   <span class="notes-label">NOTES</span>
                   <span class="notes-rule"></span>
@@ -298,7 +390,7 @@ function puzzlePage(page: BookPage, volume: number): string {
       <footer class="page-foot">
         <span>LEVEL ${page.level.level} · ${page.level.name.toUpperCase()}</span>
         <span class="page-number">${page.pageNumber}</span>
-        <span>VOLUME ${volume}</span>
+        <span>Answers on page ${ANSWER_KEY_PAGE}</span>
       </footer>
     </section>
   `;
@@ -488,12 +580,63 @@ const BOOK_CSS = `
     font-weight: 900;
     line-height: 1;
   }
+  .tile { position: relative; }
+  .tile-letter { line-height: 1; }
+  .tile-mark {
+    position: absolute;
+    top: 0.018in;
+    right: 0.028in;
+    font-size: 6.4pt;
+    font-weight: 900;
+    line-height: 1;
+    opacity: 0.95;
+  }
   .tile.correct { background: #3f9e6a; border: 1px solid #2f7f54; color: #fff; }
-  .tile.present { background: #d4b044; border: 1px solid #b2912e; color: #1d1604; }
+  .tile.present {
+    background: repeating-linear-gradient(135deg, #eed57a 0 0.055in, #d4b044 0.055in 0.11in);
+    border: 1px solid #b2912e;
+    color: #1d1604;
+  }
   .tile.absent { background: #3a3545; border: 1px solid #302b3b; color: #fff; }
   .guess-box { border: 1px dashed #b8af9d; background: #fbf9f4; }
 
+  /* keyboard */
+  .keyboard { display: flex; flex-direction: column; align-items: center; gap: 0.032in; }
+  .key-row { display: flex; justify-content: center; gap: 0.032in; }
+  .key {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 0.295in;
+    height: 0.245in;
+    border: 1px solid #cfc6b4;
+    border-radius: 0.035in;
+    background: #fff;
+    color: #2b2532;
+    font-size: 7.4pt;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .key-letter { line-height: 1; }
+  .key-mark {
+    position: absolute;
+    top: 0.007in;
+    right: 0.011in;
+    font-size: 5pt;
+    line-height: 1;
+    opacity: 0.95;
+  }
+  .key.correct { background: #3f9e6a; border-color: #2f7f54; color: #fff; }
+  .key.present {
+    background: repeating-linear-gradient(135deg, #eed57a 0 0.04in, #d4b044 0.04in 0.08in);
+    border-color: #b2912e;
+    color: #1d1604;
+  }
+  .key.absent { background: #ebe7de; border-color: #d6cebe; color: #9e9582; }
+  .key.unused { background: #fff; color: #2b2532; }
+
   /* how to play */
+  .how-to { display: flex; flex-direction: column; }
   .how-to h2 {
     margin: 0.18in 0 0.08in;
     font-family: Georgia, "Times New Roman", serif;
@@ -529,21 +672,60 @@ const BOOK_CSS = `
     font-weight: 700;
     letter-spacing: 0.16em;
   }
-  .example-note { margin: 0.06in 0 0.14in; color: #8a8170; font-size: 7.4pt; }
-  .rules { display: flex; flex-direction: column; gap: 0.055in; margin: 0 0 0.16in; padding: 0; list-style: none; font-size: 8.4pt; line-height: 1.4; }
-  .rules li { display: flex; align-items: baseline; gap: 0.06in; }
-  .swatch { display: inline-block; width: 0.1in; height: 0.1in; border-radius: 0.02in; flex: none; }
-  .swatch.correct { background: #3f9e6a; }
-  .swatch.present { background: #d4b044; }
-  .swatch.absent { background: #3a3545; }
+  .example-note { margin: 0.06in 0 0.1in; color: #8a8170; font-size: 7.4pt; }
+  .example-keyboard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0 0 0.12in;
+    padding: 0.1in 0 0.09in;
+    border: 1px solid #ddd5c5;
+    border-radius: 0.07in;
+    background: #fbf8f1;
+  }
+  .rules { display: flex; flex-direction: column; gap: 0.05in; margin: 0 0 0.1in; padding: 0; list-style: none; font-size: 8pt; line-height: 1.38; }
+  .rules li { display: flex; align-items: center; gap: 0.07in; }
+  .legend-tile {
+    display: grid;
+    place-items: center;
+    width: 0.24in;
+    height: 0.24in;
+    flex: none;
+    border-radius: 0.04in;
+    font-size: 8pt;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .legend-tile.correct { background: #3f9e6a; border: 1px solid #2f7f54; color: #fff; }
+  .legend-tile.present {
+    background: repeating-linear-gradient(135deg, #eed57a 0 0.05in, #d4b044 0.05in 0.1in);
+    border: 1px solid #b2912e;
+    color: #1d1604;
+  }
+  .legend-tile.absent { background: #3a3545; border: 1px solid #302b3b; color: #fff; }
+  .legend-key {
+    display: grid;
+    place-items: center;
+    width: 0.24in;
+    height: 0.22in;
+    flex: none;
+    border: 1px solid #d6cebe;
+    border-radius: 0.035in;
+    background: #ebe7de;
+    color: #9e9582;
+    font-size: 6.2pt;
+    font-weight: 900;
+  }
+  .print-note { margin: 0 0 0.12in; color: #7d7463; font-size: 7.1pt; line-height: 1.45; }
   .contents { border-top: 1px solid #ddd5c5; border-bottom: 1px solid #ddd5c5; padding: 0.08in 0; margin-bottom: 0.14in; }
   .contents-head, .contents-row { display: flex; align-items: center; gap: 0.08in; }
   .contents-head { justify-content: space-between; color: #8a8170; font-size: 6.2pt; font-weight: 800; letter-spacing: 0.14em; padding-bottom: 0.04in; }
-  .contents-row { padding: 0.055in 0 0.055in 0.08in; border-left: 0.035in solid var(--accent); margin: 0.028in 0; font-size: 8.2pt; }
+  .contents-row { padding: 0.05in 0 0.05in 0.08in; border-left: 0.035in solid var(--accent); margin: 0.026in 0; font-size: 8.2pt; }
   .contents-level { width: 0.55in; font-weight: 800; color: #5d5563; font-size: 7pt; letter-spacing: 0.08em; }
   .contents-name { flex: 1; font-weight: 700; }
   .contents-pages { width: 0.72in; text-align: right; color: #5d5563; font-variant-numeric: tabular-nums; }
-  .how-foot { margin: 0; color: #7d7463; font-size: 7.2pt; line-height: 1.5; }
+  .contents-answer { margin-top: 0.06in; padding-top: 0.065in; border-top: 1px dotted #cfc6b4; }
+  .how-to .page-foot { margin-top: auto; }
 
   /* puzzle pages */
   .section-bar {
@@ -562,14 +744,14 @@ const BOOK_CSS = `
   .pips i { display: inline-block; width: 0.075in; height: 0.075in; border-radius: 50%; border: 1px solid #b9af9d; }
   .pips i.on { border-color: var(--accent); background: var(--accent); }
   .puzzle-page { display: flex; flex-direction: column; }
-  .puzzle-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.1in; }
+  .puzzle-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.12in; }
   .puzzle-row {
     flex: 1;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     min-height: 0;
-    padding: 0.12in 0.15in 0.1in;
+    padding: 0.11in 0.15in 0.09in;
     border: 1px solid #ddd5c5;
     border-radius: 0.07in;
     background: #fffdf9;
@@ -579,6 +761,8 @@ const BOOK_CSS = `
   .row-level { display: inline-flex; align-items: center; gap: 0.06in; color: #8a8170; font-size: 6.2pt; font-weight: 800; letter-spacing: 0.1em; }
   .row-main { display: flex; gap: 0.18in; align-items: flex-start; }
   .tile-group { flex: 1; }
+  .keyboard-wrap { display: flex; flex-direction: column; align-items: center; }
+  .keyboard-wrap .mini-label { margin-bottom: 0.03in; }
   .notes-line { display: flex; align-items: flex-end; gap: 0.07in; height: 0.16in; }
   .notes-label { color: #a39a88; font-size: 5.6pt; font-weight: 800; letter-spacing: 0.14em; }
   .notes-rule { flex: 1; border-bottom: 1px dotted #cfc6b4; }

@@ -187,8 +187,9 @@ function appShell(): string {
           <p class="kicker">PRINTABLE PUZZLE BOOKS</p>
           <h2>Take it with you.</h2>
           <p>
-            Three 6 × 9 inch PDF volumes. Each has 420 randomly selected puzzles,
-            four per page, in five easy-to-hard sections with answers in the back.
+            Three 6 × 9 inch PDF volumes. Each has 315 randomly selected puzzles,
+            three per page, with clue keyboards, black-and-white-friendly symbols,
+            and answers in the back.
           </p>
         </div>
         <div class="book-links">
@@ -197,7 +198,7 @@ function appShell(): string {
               (volume) => `
                 <a class="book-link" href="./books/one-shot-wordle-vol-${volume}.pdf" download>
                   <span class="book-vol">VOLUME ${volume}</span>
-                  <b>420 puzzles</b>
+                  <b>315 puzzles</b>
                   <small>Levels 1–5 · 105 puzzle pages</small>
                 </a>
               `,
