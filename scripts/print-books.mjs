@@ -13,7 +13,7 @@ import { pathToFileURL } from 'node:url';
 const root = process.cwd();
 const buildDir = path.join(root, 'books/build');
 const outputDir = path.join(root, 'public/books');
-const volumes = [1, 2, 3];
+const volumes = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 const candidates = [
   process.env.BROWSER_PATH,

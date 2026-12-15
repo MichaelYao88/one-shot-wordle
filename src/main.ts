@@ -187,13 +187,13 @@ function appShell(): string {
           <p class="kicker">PRINTABLE PUZZLE BOOKS</p>
           <h2>Take it with you.</h2>
           <p>
-            Three 6 × 9 inch PDF volumes. Each has 300 randomly selected puzzles,
-            three per page, with clue keyboards, black-and-white tiles, and answers
-            in the back.
+            Nine 6 × 9 inch PDF volumes with 2,700 unique puzzles and no repeats.
+            Each volume has 300 puzzles, three per page, with clue keyboards,
+            black-and-white tiles, and answers in the back.
           </p>
         </div>
         <div class="book-links">
-          ${[1, 2, 3]
+          ${[1, 2, 3, 4, 5, 6, 7, 8, 9]
             .map(
               (volume) => `
                 <a class="book-link" href="./books/one-shot-wordle-vol-${volume}.pdf" download>

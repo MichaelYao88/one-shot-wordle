@@ -8,7 +8,9 @@ const data = JSON.parse(
   fs.readFileSync(path.join(root, 'src/data/puzzles.json'), 'utf8'),
 ) as PuzzleData;
 
-const VOLUME_COUNT = 3;
+const EXISTING_VOLUME_COUNT = 3;
+const NEW_VOLUME_COUNT = 6;
+const VOLUME_COUNT = EXISTING_VOLUME_COUNT + NEW_VOLUME_COUNT;
 const PAGES_PER_LEVEL = 20;
 const PUZZLES_PER_PAGE = 3;
 const LEVEL_COUNT = 5;
@@ -52,8 +54,8 @@ interface Level {
 /**
  * Difficulty 1 is easiest and 5 is hardest. The hidden puzzle score runs
  * 2-20; these bands skip the 16-20 scores so even Level 1 requires a little
- * thought, and leave plenty of common-clue puzzles for 20 pages per level in
- * all three volumes. The books are printed in black and white, so every
+ * thought, and leave plenty of common-clue puzzles for 20 pages per level
+ * across all nine volumes. The books are printed in black and white, so every
  * accent is a neutral ink tone.
  */
 const LEVELS: Level[] = [
@@ -190,13 +192,30 @@ function keyboardMarkup(clue: string, tiles: readonly Tile[]): string {
   }).join('')}</div>`;
 }
 
-function selectBooks(rng: () => number): NumberedPuzzle[][][] {
+function selectBooks(rng: () => number, newRng: () => number): NumberedPuzzle[][][] {
   const volumes: NumberedPuzzle[][][] = Array.from({ length: VOLUME_COUNT }, () =>
     LEVELS.map(() => []),
   );
+  const perVolume = PUZZLES_PER_LEVEL_PER_VOLUME;
+  const existingNeeded = EXISTING_VOLUME_COUNT * perVolume;
+  const newNeeded = NEW_VOLUME_COUNT * perVolume;
 
+  const assignVolume = (volumeIndex: number, level: Level, chunk: Puzzle[]): void => {
+    // Easier first within each section. Ties keep the random shuffle order.
+    const sorted = [...chunk].sort((left, right) => right.score - left.score);
+    volumes[volumeIndex][level.level - 1] = sorted.map((puzzle) => ({
+      number: 0,
+      puzzle,
+      level,
+    }));
+  };
+
+  // The only main-RNG use per level is this shuffle, in the same order as the
+  // original three-volume build. Volumes 1-3 therefore keep their exact
+  // previous selection.
+  const remainingByOldLevel: Puzzle[][] = [];
   for (const level of LEVELS) {
-    const pool = shuffled(
+    const commonPool = shuffled(
       data.puzzles.filter(
         (puzzle) =>
           puzzle.score >= level.minScore
@@ -206,26 +225,88 @@ function selectBooks(rng: () => number): NumberedPuzzle[][][] {
       ),
       rng,
     );
-    const needed = VOLUME_COUNT * PUZZLES_PER_LEVEL_PER_VOLUME;
-    if (pool.length < needed) {
+    if (commonPool.length < existingNeeded) {
       throw new Error(
-        `Level ${level.level} has ${pool.length} puzzles but needs ${needed}`,
+        `Level ${level.level} has ${commonPool.length} common-clue puzzles but needs ${existingNeeded}`,
       );
     }
 
-    const selected = pool.slice(0, needed);
-    for (let volume = 0; volume < VOLUME_COUNT; volume++) {
-      const chunk = selected.slice(
-        volume * PUZZLES_PER_LEVEL_PER_VOLUME,
-        (volume + 1) * PUZZLES_PER_LEVEL_PER_VOLUME,
-      );
-      // Easier first within each section. Ties keep the random shuffle order.
-      chunk.sort((left, right) => right.score - left.score);
-      volumes[volume][level.level - 1] = chunk.map((puzzle) => ({
-        number: 0,
-        puzzle,
+    const existingSelection = commonPool.slice(0, existingNeeded);
+    for (let volume = 0; volume < EXISTING_VOLUME_COUNT; volume++) {
+      assignVolume(
+        volume,
         level,
-      }));
+        existingSelection.slice(volume * perVolume, (volume + 1) * perVolume),
+      );
+    }
+
+    const remaining = commonPool.slice(existingNeeded);
+    remainingByOldLevel.push(remaining);
+    console.log(
+      `Level ${level.level}: common pool ${commonPool.length}, volumes 1-3 use ${existingNeeded}, ${remaining.length} common puzzles left for volumes 4-9`,
+    );
+  }
+
+  /*
+   * Volumes 4-9 need 360 more puzzles per level, all with common clues.
+   * After volumes 1-3, the strict common-clue pools for Levels 3 and 4 are
+   * short (298 and 337). Borrow a few boundary-score puzzles from the easier
+   * neighboring band instead of using obscure clues:
+   *   new Level 4 = remaining 8-9 + 23 score-10 puzzles
+   *   new Level 3 = remaining 10-11 + 85 score-12 puzzles (minus those 23)
+   *   new Level 2 = remaining 12-13 minus the 85 lent to Level 3
+   * Every puzzle is still in the common clue pool, and the overall score
+   * order stays easy to hard (12 -> 10 in Level 3, 10 -> 8 in Level 4).
+   */
+  const [remainingEasy, remainingModerate, remainingMedium, remainingHard, remainingBrutal] =
+    remainingByOldLevel;
+  const newLevelPools: Puzzle[][] = [[], [], [], [], []];
+
+  newLevelPools[0] = remainingEasy.slice(0, newNeeded);
+  newLevelPools[4] = remainingBrutal.slice(0, newNeeded);
+
+  const mediumScore10 = remainingMedium.filter((puzzle) => puzzle.score === 10);
+  const mediumRest = remainingMedium.filter((puzzle) => puzzle.score !== 10);
+  const borrowForLevel4 = Math.max(0, newNeeded - remainingHard.length);
+  const lentToLevel4 = mediumScore10.slice(0, borrowForLevel4);
+  if (lentToLevel4.length < borrowForLevel4) {
+    throw new Error(`Level 4 needs ${borrowForLevel4} score-10 boundary puzzles`);
+  }
+  newLevelPools[3] = [...remainingHard, ...lentToLevel4];
+
+  const mediumAfterLevel4 = [...mediumRest, ...mediumScore10.slice(borrowForLevel4)];
+  const borrowForLevel3 = Math.max(0, newNeeded - mediumAfterLevel4.length);
+  const moderateScore12 = remainingModerate.filter((puzzle) => puzzle.score === 12);
+  const lentToLevel3 = moderateScore12.slice(0, borrowForLevel3);
+  if (lentToLevel3.length < borrowForLevel3) {
+    throw new Error(`Level 3 needs ${borrowForLevel3} score-12 boundary puzzles`);
+  }
+  newLevelPools[2] = [...mediumAfterLevel4, ...lentToLevel3];
+
+  const lentIds = new Set(lentToLevel3.map((puzzle) => puzzle.id));
+  newLevelPools[1] = remainingModerate
+    .filter((puzzle) => !lentIds.has(puzzle.id))
+    .slice(0, newNeeded);
+
+  console.log(
+    `Volumes 4-9 boundary borrow: Level 4 gets ${lentToLevel4.length} score-10 puzzles; Level 3 gets ${lentToLevel3.length} score-12 puzzles`,
+  );
+
+  for (let levelIndex = 0; levelIndex < LEVEL_COUNT; levelIndex++) {
+    const level = LEVELS[levelIndex];
+    const pool = newLevelPools[levelIndex];
+    if (pool.length < newNeeded) {
+      throw new Error(
+        `New volumes Level ${level.level} only has ${pool.length} common-clue puzzles; needs ${newNeeded}`,
+      );
+    }
+    const selection = shuffled(pool.slice(0, newNeeded), newRng);
+    for (let newIndex = 0; newIndex < NEW_VOLUME_COUNT; newIndex++) {
+      assignVolume(
+        EXISTING_VOLUME_COUNT + newIndex,
+        level,
+        selection.slice(newIndex * perVolume, (newIndex + 1) * perVolume),
+      );
     }
   }
 
@@ -237,6 +318,26 @@ function selectBooks(rng: () => number): NumberedPuzzle[][][] {
       }
     }
   }
+
+  // Hard guarantee: no puzzle can appear twice anywhere across all volumes.
+  const seen = new Set<string>();
+  let total = 0;
+  for (const volume of volumes) {
+    for (const levelItems of volume) {
+      for (const item of levelItems) {
+        if (seen.has(item.puzzle.id)) {
+          throw new Error(`Overlap detected: ${item.puzzle.id} appears more than once`);
+        }
+        seen.add(item.puzzle.id);
+        total++;
+      }
+    }
+  }
+  const expected = VOLUME_COUNT * LEVEL_COUNT * perVolume;
+  if (total !== expected || seen.size !== expected) {
+    throw new Error(`Expected ${expected} unique puzzles, found ${seen.size} across ${total} slots`);
+  }
+  console.log(`Selection check: ${seen.size} unique puzzles across ${VOLUME_COUNT} volumes, no overlap.`);
 
   return volumes;
 }
@@ -821,7 +922,8 @@ function buildVolumeHtml(
 
 function main(): void {
   const rng = mulberry32(hashString('one-shot-wordle-puzzle-books-v1'));
-  const volumes = selectBooks(rng);
+  const newRng = mulberry32(hashString('one-shot-wordle-puzzle-books-volumes-4-9-v1'));
+  const volumes = selectBooks(rng, newRng);
   const buildDir = path.join(root, 'books/build');
   fs.mkdirSync(buildDir, { recursive: true });
 

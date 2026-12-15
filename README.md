@@ -51,9 +51,10 @@ Current generated set:
 
 ## Puzzle books (PDF)
 
-Three printable 6 × 9 inch puzzle books are included in `public/books/` and linked from the site:
+Nine printable 6 × 9 inch puzzle books are included in `public/books/` and linked from the site:
 
-- **Volume 1, 2 and 3** — 300 randomly selected puzzles each (900 unique puzzles total)
+- **Volumes 1–9** — 300 randomly selected puzzles each (**2,700 unique puzzles total, no overlap**)
+- **Volumes 1–3** are unchanged from the previous release; **volumes 4–9** add 1,800 new puzzles
 - **100 puzzle pages** per volume, **3 puzzles per page**
 - **5 difficulty sections** per volume, ordered easy to hard
 - **20 pages per section** (60 puzzles per level per volume)
@@ -65,7 +66,9 @@ Three printable 6 × 9 inch puzzle books are included in `public/books/` and lin
 
 Every book clue is a common word: either an official answer-list word or a top-5,000 usage-frequency guess. Obscure clue-only words are left out of the books.
 
-The PDFs use a deterministic random selection, so rebuilding does not reshuffle an existing volume. Every puzzle in the three books is unique.
+The PDFs use a deterministic random selection, so rebuilding does not reshuffle an existing volume. Every puzzle across all nine books is unique.
+
+To fill volumes 4–9 without using obscure clues or repeating a puzzle, Levels 3 and 4 borrow a few boundary-score puzzles from the easier neighboring band: new Level 4 gets 23 score-10 puzzles, and new Level 3 gets 85 score-12 puzzles. The overall book order still runs easy to hard (the score sequence stays non-increasing).
 
 Difficulty levels map the hidden total score to five bands. The easiest 16–20 scores are skipped so even Level 1 takes a little thought:
 
@@ -77,7 +80,7 @@ Difficulty levels map the hidden total score to five bands. The easiest 16–20 
 | 4 | Hard | 8–9 |
 | 5 | Brutal | 2–7 |
 
-The score / 4.5 + 1 idea was used as the starting point; the bands were calibrated so every level has enough common-clue puzzles for 20 pages in all three volumes. Each section is sorted easier-first, so the whole book runs easy to hard.
+The score / 4.5 + 1 idea was used as the starting point; the bands were calibrated so every level has enough common-clue puzzles for 20 pages across all nine volumes. Each section is sorted easier-first, so the whole book runs easy to hard.
 
 ## Development
 

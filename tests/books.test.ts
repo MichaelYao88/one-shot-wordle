@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest';
 const booksDir = path.join(process.cwd(), 'public/books');
 
 describe('puzzle book PDFs', () => {
-  it('ships three distinct PDF volumes', () => {
+  it('ships nine distinct PDF volumes', () => {
     const hashes = new Set<string>();
-    for (const volume of [1, 2, 3]) {
+    for (const volume of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
       const file = path.join(booksDir, `one-shot-wordle-vol-${volume}.pdf`);
       expect(fs.existsSync(file), file).toBe(true);
       const buffer = fs.readFileSync(file);
@@ -16,6 +16,6 @@ describe('puzzle book PDFs', () => {
       expect(buffer.length).toBeGreaterThan(5_000_000);
       hashes.add(crypto.createHash('sha256').update(buffer).digest('hex'));
     }
-    expect(hashes.size).toBe(3);
+    expect(hashes.size).toBe(9);
   });
 });
