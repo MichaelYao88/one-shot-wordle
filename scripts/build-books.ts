@@ -51,16 +51,17 @@ interface Level {
 
 /**
  * Difficulty 1 is easiest and 5 is hardest. The hidden puzzle score runs
- * 2-20; these bands skip the very easiest 18-20 scores so even Level 1
- * requires a little thought, and leave plenty of common-clue puzzles for
- * 21 pages per level in all three volumes.
+ * 2-20; these bands skip the 16-20 scores so even Level 1 requires a little
+ * thought, and leave plenty of common-clue puzzles for 21 pages per level in
+ * all three volumes. The books are printed in black and white, so every
+ * accent is a neutral ink tone.
  */
 const LEVELS: Level[] = [
-  { level: 1, name: 'Easy', minScore: 16, maxScore: 17, accent: '#2f8f5b' },
-  { level: 2, name: 'Moderate', minScore: 14, maxScore: 15, accent: '#2f8aa3' },
-  { level: 3, name: 'Medium', minScore: 11, maxScore: 13, accent: '#a87d20' },
-  { level: 4, name: 'Hard', minScore: 8, maxScore: 10, accent: '#b96128' },
-  { level: 5, name: 'Brutal', minScore: 2, maxScore: 7, accent: '#b1433d' },
+  { level: 1, name: 'Easy', minScore: 14, maxScore: 15, accent: '#111111' },
+  { level: 2, name: 'Moderate', minScore: 12, maxScore: 13, accent: '#111111' },
+  { level: 3, name: 'Medium', minScore: 10, maxScore: 11, accent: '#111111' },
+  { level: 4, name: 'Hard', minScore: 8, maxScore: 9, accent: '#111111' },
+  { level: 5, name: 'Brutal', minScore: 2, maxScore: 7, accent: '#111111' },
 ];
 
 interface NumberedPuzzle {
@@ -252,7 +253,7 @@ function coverPage(volume: number, totalPuzzles: number): string {
           ${['O', 'N', 'E', 'S', 'H', 'O', 'T']
             .map((letter, index) => {
               const tile = index === 2 || index === 6 ? 'correct' : index === 4 ? 'present' : 'absent';
-              return `<span class="cover-tile ${tile}">${letter}</span>`;
+              return `<span class="cover-tile ${tile}"><span>${letter}</span><i>${TILE_MARKS[tile]}</i></span>`;
             })
             .join('')}
         </div>
@@ -293,7 +294,7 @@ function howToPage(volume: number, totalPuzzles: number): string {
         </div>
       </div>
       <p class="example-note">
-        Green C and E, yellow I, and two missing letters leave exactly one possible answer.
+        Dark C and E, lighter I, and white D and R leave exactly one possible answer.
       </p>
 
       <div class="example-keyboard">
@@ -302,15 +303,15 @@ function howToPage(volume: number, totalPuzzles: number): string {
       </div>
 
       <ul class="rules">
-        <li><b class="legend-tile correct">✓</b><span><b>Green, solid, ✓</b> — right letter, right spot.</span></li>
-        <li><b class="legend-tile present">◆</b><span><b>Yellow, hatched, ◆</b> — in the word, wrong spot.</span></li>
-        <li><b class="legend-tile absent">×</b><span><b>Dark, ×</b> — not in the answer.</span></li>
-        <li><b class="legend-key">K</b><span><b>Keyboard.</b> Each puzzle shows the keyboard after the clue. Faded × keys are out; blank keys are untried.</span></li>
+        <li><b class="legend-tile correct">✓</b><span><b>Dark, ✓</b> — right letter, right spot.</span></li>
+        <li><b class="legend-tile present">◆</b><span><b>Lighter gray, ◆</b> — in the word, wrong spot.</span></li>
+        <li><b class="legend-tile absent">×</b><span><b>White, ×</b> — not in the answer.</span></li>
+        <li><b class="legend-key">K</b><span><b>Keyboard.</b> Each puzzle shows the keyboard after the clue. White × keys are out; plain white keys are untried.</span></li>
         <li><b>One shot.</b> Each puzzle has one clue and takes one guess. Answers are at the back.</li>
       </ul>
       <p class="print-note">
-        Printing in black and white? The ✓, ◆ and × marks and the hatch pattern carry the same
-        information as the colors.
+        This book is black and white. The ✓, ◆ and × marks carry the tile states without
+        relying on color.
       </p>
 
       <div class="contents">
@@ -328,7 +329,7 @@ function howToPage(volume: number, totalPuzzles: number): string {
             </div>
           `,
         ).join('')}
-        <div class="contents-row contents-answer" style="--accent:#8a8170">
+        <div class="contents-row contents-answer" style="--accent:#555555">
           <span class="contents-level">BACK</span>
           <span class="contents-name">Answer Key</span>
           <span class="contents-pages">${ANSWER_KEY_PAGE}–${ANSWER_KEY_LAST_PAGE}</span>
@@ -365,18 +366,20 @@ function puzzlePage(page: BookPage, volume: number): string {
                   <span class="row-level">LEVEL ${item.level.level} ${pips(item.level.level)}</span>
                 </div>
                 <div class="row-main">
-                  <div class="tile-group">
-                    <span class="mini-label">CLUE</span>
-                    ${tileRow(item.puzzle.clue, item.puzzle.tiles)}
+                  <div class="play-column">
+                    <div class="tile-group">
+                      <span class="mini-label">CLUE</span>
+                      ${tileRow(item.puzzle.clue, item.puzzle.tiles)}
+                    </div>
+                    <div class="tile-group guess-group">
+                      <span class="mini-label">YOUR ONE GUESS</span>
+                      ${blankGuessRow()}
+                    </div>
                   </div>
-                  <div class="tile-group">
-                    <span class="mini-label">YOUR ONE GUESS</span>
-                    ${blankGuessRow()}
+                  <div class="keyboard-wrap">
+                    <span class="mini-label">KEYBOARD AFTER THE CLUE</span>
+                    ${keyboardMarkup(item.puzzle.clue, item.puzzle.tiles)}
                   </div>
-                </div>
-                <div class="keyboard-wrap">
-                  <span class="mini-label">KEYBOARD AFTER THE CLUE</span>
-                  ${keyboardMarkup(item.puzzle.clue, item.puzzle.tiles)}
                 </div>
                 <div class="notes-line">
                   <span class="notes-label">NOTES</span>
@@ -435,7 +438,7 @@ const BOOK_CSS = `
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: #fff; }
   body {
-    color: #211d28;
+    color: #111;
     font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -452,13 +455,7 @@ const BOOK_CSS = `
   .paper { padding: 0.36in 0.42in 0.28in; background: #fff; }
 
   /* cover */
-  .cover {
-    background:
-      radial-gradient(3.8in 3in at 25% 5%, rgba(139,107,217,0.28), transparent 70%),
-      radial-gradient(3.2in 2.8in at 100% 20%, rgba(231,184,90,0.16), transparent 70%),
-      #0b0a0f;
-    color: #eee8f7;
-  }
+  .cover { background: #fff; color: #111; }
   .cover-frame {
     position: absolute;
     inset: 0.32in;
@@ -466,40 +463,41 @@ const BOOK_CSS = `
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(231,184,90,0.45);
-    border-radius: 0.12in;
+    border: 2px solid #111;
+    border-radius: 0.04in;
     padding: 0.45in 0.3in;
     text-align: center;
   }
   .cover-kicker {
     margin: 0 0 0.26in;
-    color: #e7b85a;
+    color: #111;
     font-size: 8pt;
     font-weight: 800;
     letter-spacing: 0.17em;
   }
   .cover h1 {
     margin: 0;
+    color: #111;
     font-family: Georgia, "Times New Roman", serif;
     font-size: 45pt;
     font-weight: 500;
     line-height: 0.96;
     letter-spacing: 0.02em;
   }
-  .cover h1 span { color: #e7b85a; }
+  .cover h1 span { color: #555; }
   .cover-subtitle {
     margin: 0.18in 0 0;
     font-family: Georgia, "Times New Roman", serif;
     font-size: 15pt;
     font-style: italic;
-    color: #b3a8c4;
+    color: #444;
   }
   .cover-volume {
     margin-top: 0.28in;
     padding: 0.08in 0.22in;
-    border: 1px solid rgba(231,184,90,0.6);
+    border: 1.5px solid #111;
     border-radius: 999px;
-    color: #f2d28d;
+    color: #111;
     font-size: 13pt;
     font-weight: 800;
     letter-spacing: 0.18em;
@@ -510,22 +508,32 @@ const BOOK_CSS = `
     margin: 0.3in 0 0;
   }
   .cover-tile {
+    position: relative;
     display: grid;
     place-items: center;
     width: 0.38in;
     height: 0.38in;
-    border: 1px solid rgba(255,255,255,0.2);
+    border: 1px solid #111;
     border-radius: 0.05in;
     font-size: 13pt;
     font-weight: 900;
-    color: #fff;
   }
-  .cover-tile.correct { background: #3f9e6a; border-color: #64c990; }
-  .cover-tile.present { background: #c9a53f; border-color: #e4c665; color: #191204; }
-  .cover-tile.absent { background: #241e30; color: #d9d0e8; }
+  .cover-tile span { line-height: 1; }
+  .cover-tile i {
+    position: absolute;
+    top: 0.015in;
+    right: 0.022in;
+    font-style: normal;
+    font-size: 5.5pt;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .cover-tile.correct { background: #151515; border-color: #000; color: #fff; }
+  .cover-tile.present { background: #cfcfcf; border-color: #8a8a8a; color: #111; }
+  .cover-tile.absent { background: #fff; border-color: #222; color: #111; }
   .cover-meta {
     margin: 0.28in 0 0;
-    color: #cfc5dc;
+    color: #333;
     font-size: 10pt;
     line-height: 1.6;
   }
@@ -535,7 +543,7 @@ const BOOK_CSS = `
     right: 0;
     bottom: 0;
     margin: 0;
-    color: #8b809c;
+    color: #555;
     font-size: 8pt;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -546,7 +554,7 @@ const BOOK_CSS = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    color: #8a8170;
+    color: #555;
     font-size: 6.6pt;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -554,11 +562,11 @@ const BOOK_CSS = `
   }
   .page-head { height: 0.18in; }
   .page-foot { height: 0.18in; margin-top: 0.06in; }
-  .page-number { color: #3a3342; font-size: 8pt; letter-spacing: 0.04em; }
+  .page-number { color: #111; font-size: 8pt; letter-spacing: 0.04em; }
   .mini-label {
     display: block;
     margin-bottom: 0.035in;
-    color: #8a8170;
+    color: #666;
     font-size: 6pt;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -591,49 +599,41 @@ const BOOK_CSS = `
     line-height: 1;
     opacity: 0.95;
   }
-  .tile.correct { background: #3f9e6a; border: 1px solid #2f7f54; color: #fff; }
-  .tile.present {
-    background: repeating-linear-gradient(135deg, #eed57a 0 0.055in, #d4b044 0.055in 0.11in);
-    border: 1px solid #b2912e;
-    color: #1d1604;
-  }
-  .tile.absent { background: #3a3545; border: 1px solid #302b3b; color: #fff; }
-  .guess-box { border: 1px dashed #b8af9d; background: #fbf9f4; }
+  .tile.correct { background: #151515; border: 1px solid #000; color: #fff; }
+  .tile.present { background: #cfcfcf; border: 1px solid #8a8a8a; color: #111; }
+  .tile.absent { background: #fff; border: 1px solid #222; color: #111; }
+  .guess-box { border: 1px dashed #9a9a9a; background: #fff; }
 
-  /* keyboard */
-  .keyboard { display: flex; flex-direction: column; align-items: center; gap: 0.032in; }
-  .key-row { display: flex; justify-content: center; gap: 0.032in; }
+  /* thin keyboard */
+  .keyboard { display: flex; flex-direction: column; align-items: center; gap: 0.028in; }
+  .key-row { display: flex; justify-content: center; gap: 0.025in; }
   .key {
     position: relative;
     display: grid;
     place-items: center;
-    width: 0.295in;
-    height: 0.245in;
-    border: 1px solid #cfc6b4;
-    border-radius: 0.035in;
+    width: 0.21in;
+    height: 0.20in;
+    border: 1px solid #bdbdbd;
+    border-radius: 0.03in;
     background: #fff;
-    color: #2b2532;
-    font-size: 7.4pt;
+    color: #111;
+    font-size: 6.6pt;
     font-weight: 900;
     line-height: 1;
   }
   .key-letter { line-height: 1; }
   .key-mark {
     position: absolute;
-    top: 0.007in;
-    right: 0.011in;
-    font-size: 5pt;
+    top: 0.005in;
+    right: 0.008in;
+    font-size: 4.1pt;
     line-height: 1;
     opacity: 0.95;
   }
-  .key.correct { background: #3f9e6a; border-color: #2f7f54; color: #fff; }
-  .key.present {
-    background: repeating-linear-gradient(135deg, #eed57a 0 0.04in, #d4b044 0.04in 0.08in);
-    border-color: #b2912e;
-    color: #1d1604;
-  }
-  .key.absent { background: #ebe7de; border-color: #d6cebe; color: #9e9582; }
-  .key.unused { background: #fff; color: #2b2532; }
+  .key.correct { background: #151515; border-color: #000; color: #fff; }
+  .key.present { background: #cfcfcf; border-color: #8a8a8a; color: #111; }
+  .key.absent { background: #fff; border-color: #b5b5b5; color: #777; }
+  .key.unused { background: #fff; border-color: #d2d2d2; color: #111; }
 
   /* how to play */
   .how-to { display: flex; flex-direction: column; }
@@ -644,45 +644,47 @@ const BOOK_CSS = `
     font-weight: 500;
     line-height: 1.05;
   }
-  .how-to h2 em { color: #a87d20; font-style: italic; }
-  .how-lede { margin: 0 0 0.16in; color: #5d5563; font-size: 9.5pt; line-height: 1.5; }
+  .how-to h2 em { color: #555; font-style: italic; }
+  .how-lede { margin: 0 0 0.16in; color: #444; font-size: 9.5pt; line-height: 1.5; }
   .example-box {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.12in;
     padding: 0.14in 0.16in;
-    border: 1px solid #ddd5c5;
+    border: 1px solid #cfcfcf;
     border-radius: 0.07in;
-    background: #fbf8f1;
+    background: #fafafa;
   }
   .example-col { display: flex; flex-direction: column; }
-  .example-arrow { color: #a87d20; font-size: 18pt; font-weight: 700; }
+  .example-arrow { color: #111; font-size: 18pt; font-weight: 700; }
   .example-answer {
     display: grid;
     place-items: center;
     height: 0.42in;
     padding: 0 0.12in;
-    border: 1px solid #d8c48e;
+    border: 1.5px solid #111;
     border-radius: 0.05in;
     background: #fff;
-    color: #6d5214;
+    color: #111;
     font-family: Georgia, "Times New Roman", serif;
     font-size: 15pt;
     font-weight: 700;
     letter-spacing: 0.16em;
   }
-  .example-note { margin: 0.06in 0 0.1in; color: #8a8170; font-size: 7.4pt; }
+  .example-note { margin: 0.06in 0 0.1in; color: #555; font-size: 7.4pt; }
   .example-keyboard {
     display: flex;
     flex-direction: column;
     align-items: center;
     margin: 0 0 0.12in;
     padding: 0.1in 0 0.09in;
-    border: 1px solid #ddd5c5;
+    border: 1px solid #cfcfcf;
     border-radius: 0.07in;
-    background: #fbf8f1;
+    background: #fafafa;
   }
+  .example-keyboard .key { width: 0.27in; height: 0.23in; font-size: 7.6pt; }
+  .example-keyboard .key-mark { font-size: 4.8pt; }
   .rules { display: flex; flex-direction: column; gap: 0.05in; margin: 0 0 0.1in; padding: 0; list-style: none; font-size: 8pt; line-height: 1.38; }
   .rules li { display: flex; align-items: center; gap: 0.07in; }
   .legend-tile {
@@ -696,35 +698,31 @@ const BOOK_CSS = `
     font-weight: 900;
     line-height: 1;
   }
-  .legend-tile.correct { background: #3f9e6a; border: 1px solid #2f7f54; color: #fff; }
-  .legend-tile.present {
-    background: repeating-linear-gradient(135deg, #eed57a 0 0.05in, #d4b044 0.05in 0.1in);
-    border: 1px solid #b2912e;
-    color: #1d1604;
-  }
-  .legend-tile.absent { background: #3a3545; border: 1px solid #302b3b; color: #fff; }
+  .legend-tile.correct { background: #151515; border: 1px solid #000; color: #fff; }
+  .legend-tile.present { background: #cfcfcf; border: 1px solid #8a8a8a; color: #111; }
+  .legend-tile.absent { background: #fff; border: 1px solid #222; color: #111; }
   .legend-key {
     display: grid;
     place-items: center;
     width: 0.24in;
     height: 0.22in;
     flex: none;
-    border: 1px solid #d6cebe;
+    border: 1px solid #b5b5b5;
     border-radius: 0.035in;
-    background: #ebe7de;
-    color: #9e9582;
+    background: #fff;
+    color: #777;
     font-size: 6.2pt;
     font-weight: 900;
   }
-  .print-note { margin: 0 0 0.12in; color: #7d7463; font-size: 7.1pt; line-height: 1.45; }
-  .contents { border-top: 1px solid #ddd5c5; border-bottom: 1px solid #ddd5c5; padding: 0.08in 0; margin-bottom: 0.14in; }
+  .print-note { margin: 0 0 0.12in; color: #555; font-size: 7.1pt; line-height: 1.45; }
+  .contents { border-top: 1px solid #cfcfcf; border-bottom: 1px solid #cfcfcf; padding: 0.08in 0; margin-bottom: 0.14in; }
   .contents-head, .contents-row { display: flex; align-items: center; gap: 0.08in; }
-  .contents-head { justify-content: space-between; color: #8a8170; font-size: 6.2pt; font-weight: 800; letter-spacing: 0.14em; padding-bottom: 0.04in; }
+  .contents-head { justify-content: space-between; color: #555; font-size: 6.2pt; font-weight: 800; letter-spacing: 0.14em; padding-bottom: 0.04in; }
   .contents-row { padding: 0.05in 0 0.05in 0.08in; border-left: 0.035in solid var(--accent); margin: 0.026in 0; font-size: 8.2pt; }
-  .contents-level { width: 0.55in; font-weight: 800; color: #5d5563; font-size: 7pt; letter-spacing: 0.08em; }
+  .contents-level { width: 0.55in; font-weight: 800; color: #444; font-size: 7pt; letter-spacing: 0.08em; }
   .contents-name { flex: 1; font-weight: 700; }
-  .contents-pages { width: 0.72in; text-align: right; color: #5d5563; font-variant-numeric: tabular-nums; }
-  .contents-answer { margin-top: 0.06in; padding-top: 0.065in; border-top: 1px dotted #cfc6b4; }
+  .contents-pages { width: 0.72in; text-align: right; color: #444; font-variant-numeric: tabular-nums; }
+  .contents-answer { margin-top: 0.06in; padding-top: 0.065in; border-top: 1px dotted #bdbdbd; }
   .how-to .page-foot { margin-top: auto; }
 
   /* puzzle pages */
@@ -737,12 +735,12 @@ const BOOK_CSS = `
     padding: 0 0.11in;
     border-left: 0.06in solid var(--accent);
     border-radius: 0.04in;
-    background: #f5f0e6;
+    background: #f2f2f2;
   }
-  .section-title { color: #2b2532; font-size: 8pt; font-weight: 900; letter-spacing: 0.13em; }
+  .section-title { color: #111; font-size: 8pt; font-weight: 900; letter-spacing: 0.13em; }
   .pips { display: inline-flex; gap: 0.035in; align-items: center; }
-  .pips i { display: inline-block; width: 0.075in; height: 0.075in; border-radius: 50%; border: 1px solid #b9af9d; }
-  .pips i.on { border-color: var(--accent); background: var(--accent); }
+  .pips i { display: inline-block; width: 0.075in; height: 0.075in; border-radius: 50%; border: 1px solid #999; }
+  .pips i.on { border-color: #111; background: #111; }
   .puzzle-page { display: flex; flex-direction: column; }
   .puzzle-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.12in; }
   .puzzle-row {
@@ -752,20 +750,22 @@ const BOOK_CSS = `
     justify-content: space-between;
     min-height: 0;
     padding: 0.11in 0.15in 0.09in;
-    border: 1px solid #ddd5c5;
+    border: 1px solid #cfcfcf;
     border-radius: 0.07in;
-    background: #fffdf9;
+    background: #fff;
   }
   .row-head { display: flex; align-items: center; justify-content: space-between; }
-  .puzzle-no { color: #3a3342; font-size: 7pt; font-weight: 900; letter-spacing: 0.13em; }
-  .row-level { display: inline-flex; align-items: center; gap: 0.06in; color: #8a8170; font-size: 6.2pt; font-weight: 800; letter-spacing: 0.1em; }
-  .row-main { display: flex; gap: 0.18in; align-items: flex-start; }
-  .tile-group { flex: 1; }
-  .keyboard-wrap { display: flex; flex-direction: column; align-items: center; }
+  .puzzle-no { color: #111; font-size: 7pt; font-weight: 900; letter-spacing: 0.13em; }
+  .row-level { display: inline-flex; align-items: center; gap: 0.06in; color: #555; font-size: 6.2pt; font-weight: 800; letter-spacing: 0.1em; }
+  .row-main { display: flex; gap: 0.2in; align-items: center; }
+  .play-column { width: 2.28in; flex: none; }
+  .tile-group { flex: none; }
+  .guess-group { margin-top: 0.07in; }
+  .keyboard-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .keyboard-wrap .mini-label { margin-bottom: 0.03in; }
   .notes-line { display: flex; align-items: flex-end; gap: 0.07in; height: 0.16in; }
-  .notes-label { color: #a39a88; font-size: 5.6pt; font-weight: 800; letter-spacing: 0.14em; }
-  .notes-rule { flex: 1; border-bottom: 1px dotted #cfc6b4; }
+  .notes-label { color: #777; font-size: 5.6pt; font-weight: 800; letter-spacing: 0.14em; }
+  .notes-rule { flex: 1; border-bottom: 1px dotted #bdbdbd; }
 
   /* answer pages */
   .answer-page { display: flex; flex-direction: column; }
@@ -779,9 +779,9 @@ const BOOK_CSS = `
     grid-auto-flow: column;
     gap: 0 0.1in;
   }
-  .answer-entry { display: flex; align-items: center; gap: 0.06in; border-bottom: 1px solid #f0ebe0; font-size: 7.6pt; }
-  .answer-no { color: #9b9280; font-size: 6.6pt; font-variant-numeric: tabular-nums; }
-  .answer-word { color: #2b2532; font-weight: 800; letter-spacing: 0.04em; }
+  .answer-entry { display: flex; align-items: center; gap: 0.06in; border-bottom: 1px solid #e5e5e5; font-size: 7.6pt; }
+  .answer-no { color: #777; font-size: 6.6pt; font-variant-numeric: tabular-nums; }
+  .answer-word { color: #111; font-weight: 800; letter-spacing: 0.04em; }
 `;
 
 function buildVolumeHtml(

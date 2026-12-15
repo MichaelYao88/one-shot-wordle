@@ -58,22 +58,22 @@ Three printable 6 × 9 inch puzzle books are included in `public/books/` and lin
 - **5 difficulty sections** per volume, ordered easy to hard
 - **21 pages per section** (63 puzzles per level per volume)
 - **Answer key** in the back on PDF pages 108–110, with **“Answers on page 108”** in the bottom-right corner of every puzzle page
-- **Keyboard after the clue** printed with each puzzle
-- **Black-and-white-friendly marks**: ✓ solid = green, ◆ hatched = yellow, × faded = absent
+- **Thin keyboard after the clue** printed to the side of each puzzle
+- **Black-and-white tiles and keys**: dark ✓ = correct, lighter gray ◆ = in the word elsewhere, white × = absent. No color or hatching
 - 110 PDF pages per volume including cover, how-to-play page, and answers
 
 Every book clue is a common word: either an official answer-list word or a top-5,000 usage-frequency guess. Obscure clue-only words are left out of the books.
 
 The PDFs use a deterministic random selection, so rebuilding does not reshuffle an existing volume. Every puzzle in the three books is unique.
 
-Difficulty levels map the hidden total score to five bands. The easiest 18–20 scores are skipped so even Level 1 takes a little thought:
+Difficulty levels map the hidden total score to five bands. The easiest 16–20 scores are skipped so even Level 1 takes a little thought:
 
 | Level | Name | Hidden score |
 | --- | --- | ---: |
-| 1 | Easy | 16–17 |
-| 2 | Moderate | 14–15 |
-| 3 | Medium | 11–13 |
-| 4 | Hard | 8–10 |
+| 1 | Easy | 14–15 |
+| 2 | Moderate | 12–13 |
+| 3 | Medium | 10–11 |
+| 4 | Hard | 8–9 |
 | 5 | Brutal | 2–7 |
 
 The score / 4.5 + 1 idea was used as the starting point; the bands were calibrated so every level has enough common-clue puzzles for 21 pages in all three volumes. Each section is sorted easier-first, so the whole book runs easy to hard.
