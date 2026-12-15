@@ -259,6 +259,81 @@ code {
   background: linear-gradient(135deg, var(--gold) 50%, #2b2438 50%);
 }
 
+/* ── puzzle books ───────────────────────────────────────────────────────── */
+
+.book-shelf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 16px;
+  padding: 18px;
+  border: 1px solid rgba(231, 184, 90, 0.28);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(420px 240px at 10% 0%, rgba(231, 184, 90, 0.12), transparent 70%),
+    linear-gradient(180deg, var(--panel), var(--bg-2));
+  box-shadow: 0 24px 60px -46px #000, inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.book-shelf-copy h2 {
+  margin: 5px 0 6px;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.book-shelf-copy p:last-child {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.book-links {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.book-link {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.008));
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 100ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.book-link:hover {
+  transform: translateY(-2px);
+  border-color: rgba(231, 184, 90, 0.65);
+  background: linear-gradient(180deg, rgba(231, 184, 90, 0.14), rgba(231, 184, 90, 0.04));
+}
+
+.book-vol {
+  color: var(--gold);
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.book-link b {
+  font-family: var(--serif);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.book-link small {
+  color: var(--faint);
+  font-size: 0.62rem;
+  line-height: 1.4;
+}
+
 /* ── controls ───────────────────────────────────────────────────────────── */
 
 .controls {
@@ -842,6 +917,10 @@ code {
     min-height: 0;
   }
 
+  .book-shelf {
+    grid-template-columns: 1fr;
+  }
+
   .controls {
     grid-template-columns: 1fr 1fr;
   }
@@ -883,6 +962,10 @@ code {
   }
 
   .controls {
+    grid-template-columns: 1fr;
+  }
+
+  .book-links {
     grid-template-columns: 1fr;
   }
 

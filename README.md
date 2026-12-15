@@ -49,11 +49,37 @@ Current generated set:
 - 6,898 selected puzzles
 - Score range: 2–20
 
+## Puzzle books (PDF)
+
+Three printable 6 × 9 inch puzzle books are included in `public/books/` and linked from the site:
+
+- **Volume 1, 2 and 3** — 420 randomly selected puzzles each
+- **105 puzzle pages** per volume, **4 puzzles per page**
+- **5 difficulty sections** per volume, ordered easy to hard
+- **21 pages per section** (84 puzzles per level per volume)
+- Answer key in the back (3 pages)
+- 110 PDF pages per volume including cover, how-to-play page, and answers
+
+The PDFs use a deterministic random selection, so rebuilding does not reshuffle an existing volume. Every puzzle in the three books is unique.
+
+Difficulty levels map the hidden total score to five bands:
+
+| Level | Name | Hidden score |
+| --- | --- | ---: |
+| 1 | Easy | 18–20 |
+| 2 | Moderate | 15–17 |
+| 3 | Medium | 12–14 |
+| 4 | Hard | 8–11 |
+| 5 | Brutal | 2–7 |
+
+The score / 4.5 + 1 idea was used as the starting point; the bands were calibrated so every level has enough puzzles for 21 pages in all three volumes. Each section is sorted easier-first, so the whole book runs easy to hard.
+
 ## Development
 
 ```bash
 npm install
 npm run generate   # rebuild src/data/puzzles.json
+npm run books      # rebuild the three PDF volumes (needs Edge/Chrome)
 npm run dev        # local site
 npm test           # feedback, dataset, uniqueness tests
 npm run build      # production build in dist/
@@ -76,6 +102,9 @@ src/core/wordle.ts       Wordle feedback, scoring, difficulty labels
 src/core/oneshot.ts      Candidate universe, uniqueness scan, tier selection
 src/data/                Word lists, frequency ranking, generated puzzles
 scripts/generate-puzzles.ts
+scripts/build-books.ts   Book selection and page HTML
+scripts/print-books.mjs  Chromium HTML-to-PDF printing
+public/books/            The three generated PDF volumes
 src/main.ts              Browser UI
 src/style.css
 tests/

@@ -182,6 +182,30 @@ function appShell(): string {
         </article>
       </section>
 
+      <section class="book-shelf" aria-label="Printable puzzle books">
+        <div class="book-shelf-copy">
+          <p class="kicker">PRINTABLE PUZZLE BOOKS</p>
+          <h2>Take it with you.</h2>
+          <p>
+            Three 6 × 9 inch PDF volumes. Each has 420 randomly selected puzzles,
+            four per page, in five easy-to-hard sections with answers in the back.
+          </p>
+        </div>
+        <div class="book-links">
+          ${[1, 2, 3]
+            .map(
+              (volume) => `
+                <a class="book-link" href="./books/one-shot-wordle-vol-${volume}.pdf" download>
+                  <span class="book-vol">VOLUME ${volume}</span>
+                  <b>420 puzzles</b>
+                  <small>Levels 1–5 · 105 puzzle pages</small>
+                </a>
+              `,
+            )
+            .join('')}
+        </div>
+      </section>
+
       <section class="controls" aria-label="Puzzle filters">
         <label class="search-field">
           <span>Search</span>

@@ -45,6 +45,10 @@ At the default cutoff this produces **593** pseudo-answers. Together with the 2,
 
 The goal is to catch the plausible guess-only words a human might try, not every obscure entry in the 12,951-word guess list. Words outside the pseudo-answer rule are still accepted as guesses and can be used as clues, but they are not treated as possible answers when uniqueness is checked.
 
+## Puzzle book selection
+
+`scripts/build-books.ts` selects 1,260 unique puzzles from the generated set for three volumes. Each volume gets 84 puzzles from each of five score bands, for 420 puzzles and 105 puzzle pages at four puzzles per page. Selection is deterministic (seeded shuffle) so the books are reproducible, and each volume's answer key is sorted by puzzle number.
+
 ## Generated output
 
 `src/data/puzzles.json` contains the selected puzzles plus metadata:

@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "generate": "tsx scripts/generate-puzzles.ts",
+    "books": "tsx scripts/build-books.ts && node scripts/print-books.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
