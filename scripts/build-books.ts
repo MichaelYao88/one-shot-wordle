@@ -9,7 +9,7 @@ const data = JSON.parse(
 ) as PuzzleData;
 
 const VOLUME_COUNT = 3;
-const PAGES_PER_LEVEL = 21;
+const PAGES_PER_LEVEL = 20;
 const PUZZLES_PER_PAGE = 3;
 const LEVEL_COUNT = 5;
 const PUZZLES_PER_LEVEL_PER_VOLUME = PAGES_PER_LEVEL * PUZZLES_PER_PAGE;
@@ -52,7 +52,7 @@ interface Level {
 /**
  * Difficulty 1 is easiest and 5 is hardest. The hidden puzzle score runs
  * 2-20; these bands skip the 16-20 scores so even Level 1 requires a little
- * thought, and leave plenty of common-clue puzzles for 21 pages per level in
+ * thought, and leave plenty of common-clue puzzles for 20 pages per level in
  * all three volumes. The books are printed in black and white, so every
  * accent is a neutral ink tone.
  */

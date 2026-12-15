@@ -53,14 +53,15 @@ Current generated set:
 
 Three printable 6 × 9 inch puzzle books are included in `public/books/` and linked from the site:
 
-- **Volume 1, 2 and 3** — 315 randomly selected puzzles each (945 unique puzzles total)
-- **105 puzzle pages** per volume, **3 puzzles per page**
+- **Volume 1, 2 and 3** — 300 randomly selected puzzles each (900 unique puzzles total)
+- **100 puzzle pages** per volume, **3 puzzles per page**
 - **5 difficulty sections** per volume, ordered easy to hard
-- **21 pages per section** (63 puzzles per level per volume)
-- **Answer key** in the back on PDF pages 108–110, with **“Answers on page 108”** in the bottom-right corner of every puzzle page
+- **20 pages per section** (60 puzzles per level per volume)
+- **Answer key** in the back on PDF pages 103–105, with **“Answers on page 103”** in the bottom-right corner of every puzzle page
 - **Thin keyboard after the clue** printed to the side of each puzzle
 - **Black-and-white tiles and keys**: dark ✓ = correct, lighter gray ◆ = in the word elsewhere, white × = absent. No color or hatching
-- 110 PDF pages per volume including cover, how-to-play page, and answers
+- 105 PDF pages per volume including cover, how-to-play page, and answers
+- 6 × 9 inch page size (432 × 648 pt)
 
 Every book clue is a common word: either an official answer-list word or a top-5,000 usage-frequency guess. Obscure clue-only words are left out of the books.
 
@@ -76,7 +77,7 @@ Difficulty levels map the hidden total score to five bands. The easiest 16–20 
 | 4 | Hard | 8–9 |
 | 5 | Brutal | 2–7 |
 
-The score / 4.5 + 1 idea was used as the starting point; the bands were calibrated so every level has enough common-clue puzzles for 21 pages in all three volumes. Each section is sorted easier-first, so the whole book runs easy to hard.
+The score / 4.5 + 1 idea was used as the starting point; the bands were calibrated so every level has enough common-clue puzzles for 20 pages in all three volumes. Each section is sorted easier-first, so the whole book runs easy to hard.
 
 ## Development
 
